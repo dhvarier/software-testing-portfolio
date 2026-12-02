@@ -54,7 +54,10 @@ public class ShipmentRegistrationService {
      * @param manifest    the parsed and validated manifest
      * @param rawManifest the request body exactly as received; this is what goes to S3
      */
+
     public ShipmentRecord register(DispatchManifest manifest, byte[] rawManifest) {
+        long startNanos = System.nanoTime();
+        long tariffNanos = 0;
         if (shipments.manifestExists(manifest.manifestNo())){
             throw new DuplicateManifestException(manifest.manifestNo());
         }
@@ -69,7 +72,9 @@ public class ShipmentRegistrationService {
             // the parcel at position i
             int parcelNo = i+1;
             // its parcelNo is i + 1
+            long tariffStart = System.nanoTime();
             Optional<Tariff> tariff = tariffClient.findTariff(manifest.parcels().get(i).tariffCode());
+            tariffNanos += System.nanoTime() - tariffStart;
 
 
 
@@ -95,11 +100,12 @@ public class ShipmentRegistrationService {
             shipments.put(item);
         } catch (RuntimeException e) {
             archive.remove(manifestKey);
-            log.error("DynamoDB write failed for shipment {} (manifest {}); archived manifest removed", shipmentRef, manifest.manifestNo(), e);
             throw e;
         }
 
-        log.info("Registered shipment {} for manifest {} ({} parcels, total {})", shipmentRef, manifest.manifestNo(), size, totalCharge);
+        log.info("Registered shipment {} for manifest {} ({} parcels, total {}) in {} ms, of which tariff lookups {} ms",
+                shipmentRef, manifest.manifestNo(), size, totalCharge,
+                (System.nanoTime() - startNanos) / 1_000_000, tariffNanos / 1_000_000);
         return mapper.toRecord(item, ratedParcels);
 
 

@@ -1,0 +1,188 @@
+
+
+
+<!DOCTYPE html>
+<html id="htmlId">
+<head>
+  <meta http-equiv="Content-Type" content="text/html;charset=UTF-8"> 
+  <title>Coverage Report > ManifestMapper</title>
+  <style type="text/css">
+    @import "../../css/coverage.css";
+    @import "../../css/idea.min.css";
+  </style>
+  <script type="text/javascript" src="../../js/highlight.min.js"></script>
+  <script type="text/javascript" src="../../js/highlightjs-line-numbers.min.js"></script>
+</head>
+
+<body>
+<div class="content">
+<div class="breadCrumbs">
+Current scope:     <a href="../../index.html">all classes</a>
+    <span class="separator">|</span>
+    <a href="../index.html">de.campusshop.dispatch.mapper</a>
+</div>
+
+<h1>Coverage Summary for Class: ManifestMapper (de.campusshop.dispatch.mapper)</h1>
+
+<table class="coverageStats">
+<tr>
+  <th class="name">Class</th>
+<th class="coverageStat 
+">
+  Class, %
+</th>
+<th class="coverageStat 
+">
+  Method, %
+</th>
+<th class="coverageStat 
+">
+  Branch, %
+</th>
+<th class="coverageStat 
+">
+  Line, %
+</th>
+</tr>
+<tr>
+  <td class="name">ManifestMapper</td>
+<td class="coverageStat">
+  <span class="percent">
+    100%
+  </span>
+  <span class="absValue">
+    (1/1)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    100%
+  </span>
+  <span class="absValue">
+    (5/5)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    100%
+  </span>
+  <span class="absValue">
+    (2/2)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    100%
+  </span>
+  <span class="absValue">
+    (20/20)
+  </span>
+</td>
+</tr>
+
+</table>
+
+<br/>
+<br/>
+
+
+<pre>
+<code class="sourceCode" id="sourceCode">&nbsp;package de.campusshop.dispatch.mapper;
+&nbsp;
+&nbsp;import de.campusshop.dispatch.dto.ParcelCharge;
+&nbsp;import de.campusshop.dispatch.dto.ShipmentRecord;
+&nbsp;import de.campusshop.dispatch.dto.ShipmentSummary;
+&nbsp;import de.campusshop.dispatch.dto.TariffResponse;
+&nbsp;import de.campusshop.dispatch.model.*;
+&nbsp;import org.springframework.stereotype.Component;
+&nbsp;
+&nbsp;import java.math.BigDecimal;
+&nbsp;import java.time.Instant;
+&nbsp;import java.time.LocalDate;
+&nbsp;import java.util.List;
+&nbsp;
+&nbsp;/**
+&nbsp; * Converts between the external tariff JSON, the internal model and the response DTOs.
+&nbsp; *
+&nbsp; * &lt;p&gt;TODO (student): implement the four methods — see CW2 spec §2.2 for the response shapes.
+&nbsp; */
+&nbsp;@Component
+<b class="fc">&nbsp;public class ManifestMapper {</b>
+&nbsp;
+&nbsp;    /** External tariff JSON to the internal {@link Tariff}. */
+&nbsp;    public Tariff toTariff(TariffResponse response) {
+<b class="fc">&nbsp;        Tariff tariff = new Tariff(response.tariffCode(), response.serviceName(), response.baseFee(), response.pricePerKg(), response.fuelSurchargeRate());</b>
+<b class="fc">&nbsp;        return tariff;</b>
+&nbsp;
+&nbsp;
+&nbsp;    }
+&nbsp;
+&nbsp;
+&nbsp;    /** One priced parcel. For an UNRATED parcel all tariff fields and the charge are null. */
+&nbsp;    public ParcelCharge toParcelCharge(RatedParcel parcel) {
+<b class="fc">&nbsp;        String serviceName = null;</b>
+<b class="fc">&nbsp;        BigDecimal baseFee = null;</b>
+<b class="fc">&nbsp;        BigDecimal priceperKg = null;</b>
+<b class="fc">&nbsp;        BigDecimal fuelSurchargeRate = null;</b>
+<b class="fc">&nbsp;        BigDecimal charge = null;</b>
+<b class="fc">&nbsp;        if (parcel.tariff() != null){</b>
+<b class="fc">&nbsp;            serviceName = parcel.tariff().serviceName();</b>
+<b class="fc">&nbsp;            baseFee = parcel.tariff().baseFee();</b>
+<b class="fc">&nbsp;            priceperKg = parcel.tariff().pricePerKg();</b>
+<b class="fc">&nbsp;            fuelSurchargeRate = parcel.tariff().fuelSurchargeRate();</b>
+<b class="fc">&nbsp;            charge = parcel.charge();</b>
+&nbsp;
+&nbsp;
+&nbsp;        }
+<b class="fc">&nbsp;        ParcelCharge parcelCharge = new ParcelCharge(parcel.parcelNo(), parcel.tariffCode(), serviceName, parcel.weightKg(), baseFee, priceperKg, fuelSurchargeRate, parcel.charge(), parcel.rating());</b>
+<b class="fc">&nbsp;        return parcelCharge;</b>
+&nbsp;
+&nbsp;    }
+&nbsp;
+&nbsp;
+&nbsp;
+&nbsp;    /** The full registration response: the stored item plus every priced parcel. */
+&nbsp;    public ShipmentRecord toRecord(ShipmentItem item, List&lt;RatedParcel&gt; parcels) {
+<b class="fc">&nbsp;        List &lt;ParcelCharge&gt; parcelsList = parcels.stream().map(this::toParcelCharge).toList();</b>
+<b class="fc">&nbsp;        ShipmentRecord record = new ShipmentRecord(item.shipmentRef(), item.manifestNo(), item.carrierId(), item.dispatchDate(), item.registeredAt(), item.state(), item.parcelCount(), item.totalCharge(), item.manifestKey(), parcelsList);</b>
+<b class="fc">&nbsp;        return record;</b>
+&nbsp;
+&nbsp;
+&nbsp;    }
+&nbsp;
+&nbsp;    /** The stored item as returned by the read endpoints (no parcels). */
+&nbsp;    public ShipmentSummary toSummary(ShipmentItem item) {
+<b class="fc">&nbsp;        return new ShipmentSummary(item.shipmentRef(), item.manifestNo(), item.carrierId(), item.dispatchDate(), item.registeredAt(), item.state(), item.parcelCount(), item.totalCharge(), item.manifestKey());</b>
+&nbsp;
+&nbsp;
+&nbsp;
+&nbsp;
+&nbsp;    }
+&nbsp;}
+</code>
+</pre>
+</div>
+
+<script type="text/javascript">
+(function() {
+    var msie = false, msie9 = false;
+    /*@cc_on
+      msie = true;
+      @if (@_jscript_version >= 9)
+        msie9 = true;
+      @end
+    @*/
+
+    if (!msie || msie && msie9) {
+      hljs.highlightAll()
+      hljs.initLineNumbersOnLoad();
+    }
+})();
+</script>
+
+<div class="footer">
+    
+    <div style="float:right;">generated on 2026-12-02 13:41</div>
+</div>
+</body>
+</html>

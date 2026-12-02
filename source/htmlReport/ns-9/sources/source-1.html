@@ -1,0 +1,212 @@
+
+
+
+<!DOCTYPE html>
+<html id="htmlId">
+<head>
+  <meta http-equiv="Content-Type" content="text/html;charset=UTF-8"> 
+  <title>Coverage Report > DynamoShipmentRepository</title>
+  <style type="text/css">
+    @import "../../css/coverage.css";
+    @import "../../css/idea.min.css";
+  </style>
+  <script type="text/javascript" src="../../js/highlight.min.js"></script>
+  <script type="text/javascript" src="../../js/highlightjs-line-numbers.min.js"></script>
+</head>
+
+<body>
+<div class="content">
+<div class="breadCrumbs">
+Current scope:     <a href="../../index.html">all classes</a>
+    <span class="separator">|</span>
+    <a href="../index.html">de.campusshop.dispatch.repository</a>
+</div>
+
+<h1>Coverage Summary for Class: DynamoShipmentRepository (de.campusshop.dispatch.repository)</h1>
+
+<table class="coverageStats">
+<tr>
+  <th class="name">Class</th>
+<th class="coverageStat 
+">
+  Class, %
+</th>
+<th class="coverageStat 
+">
+  Method, %
+</th>
+<th class="coverageStat 
+">
+  Branch, %
+</th>
+<th class="coverageStat 
+">
+  Line, %
+</th>
+</tr>
+<tr>
+  <td class="name">DynamoShipmentRepository</td>
+<td class="coverageStat">
+  <span class="percent">
+    100%
+  </span>
+  <span class="absValue">
+    (1/1)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    100%
+  </span>
+  <span class="absValue">
+    (7/7)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    100%
+  </span>
+  <span class="absValue">
+    (4/4)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    100%
+  </span>
+  <span class="absValue">
+    (22/22)
+  </span>
+</td>
+</tr>
+
+</table>
+
+<br/>
+<br/>
+
+
+<pre>
+<code class="sourceCode" id="sourceCode">&nbsp;package de.campusshop.dispatch.repository;
+&nbsp;
+&nbsp;import de.campusshop.dispatch.config.DispatchProperties;
+&nbsp;import de.campusshop.dispatch.model.ShipmentItem;
+&nbsp;import de.campusshop.dispatch.model.ShipmentState;
+&nbsp;import org.springframework.context.annotation.Profile;
+&nbsp;import org.springframework.stereotype.Repository;
+&nbsp;import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
+&nbsp;import software.amazon.awssdk.services.dynamodb.model.*;
+&nbsp;
+&nbsp;import javax.swing.text.html.Option;
+&nbsp;import java.math.BigDecimal;
+&nbsp;import java.time.Instant;
+&nbsp;import java.time.LocalDate;
+&nbsp;import java.util.List;
+&nbsp;import java.util.Map;
+&nbsp;import java.util.Optional;
+&nbsp;
+&nbsp;/**
+&nbsp; * DynamoDB implementation of {@link ShipmentRepository}. The table and both GSIs are pre-created by
+&nbsp; * the environment; never create them here. Use {@code GetItem} and {@code Query} only — no
+&nbsp; * {@code Scan}.
+&nbsp; *
+&nbsp; * &lt;ul&gt;
+&nbsp; *   &lt;li&gt;partition key {@code shipmentRef};&lt;/li&gt;
+&nbsp; *   &lt;li&gt;{@code manifest-index}: partition key {@code manifestNo} (duplicate check);&lt;/li&gt;
+&nbsp; *   &lt;li&gt;{@code carrier-dispatch-index}: partition key {@code carrierId}, sort key {@code dispatchDate}.&lt;/li&gt;
+&nbsp; * &lt;/ul&gt;
+&nbsp; *
+&nbsp; * &lt;p&gt;TODO (student): implement the five methods — see CW2 spec §4.2 and Appendix D.
+&nbsp; */
+&nbsp;@Repository
+&nbsp;@Profile(&quot;!inmemory&quot;)
+&nbsp;public class DynamoShipmentRepository implements ShipmentRepository {
+&nbsp;
+&nbsp;    static final String MANIFEST_INDEX = &quot;manifest-index&quot;;
+&nbsp;    static final String CARRIER_DISPATCH_INDEX = &quot;carrier-dispatch-index&quot;;
+&nbsp;
+&nbsp;    private final DynamoDbClient dynamo;
+&nbsp;    private final String table;
+&nbsp;
+<b class="fc">&nbsp;    public DynamoShipmentRepository(DynamoDbClient dynamo, DispatchProperties properties) {</b>
+<b class="fc">&nbsp;        this.dynamo = dynamo;</b>
+<b class="fc">&nbsp;        this.table = properties.shipments().table();</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @Override
+&nbsp;    public void put(ShipmentItem item) {
+&nbsp;
+<b class="fc">&nbsp;        dynamo.putItem(PutItemRequest.builder().tableName(table).item(Map.of(&quot;shipmentRef&quot;, AttributeValue.builder().s(item.shipmentRef()).build(), &quot;manifestNo&quot;, AttributeValue.builder().s(item.manifestNo()).build(), &quot;carrierId&quot;, AttributeValue.builder().s(item.carrierId()).build(), &quot;dispatchDate&quot;, AttributeValue.builder().s(item.dispatchDate().toString()).build(), &quot;registeredAt&quot;, AttributeValue.builder().s(item.registeredAt().toString()).build(), &quot;state&quot;, AttributeValue.builder().s(item.state().name()).build(), &quot;parcelCount&quot;, AttributeValue.builder().n(String.valueOf(item.parcelCount())).build(), &quot;totalCharge&quot;, AttributeValue.builder().n(item.totalCharge().toPlainString()).build(), &quot;manifestKey&quot;, AttributeValue.builder().s(item.manifestKey()).build())).build());</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @Override
+&nbsp;    public Optional&lt;ShipmentItem&gt; get(String shipmentRef) {
+&nbsp;
+<b class="fc">&nbsp;       Map&lt;String, AttributeValue&gt;  keyMap = Map.of(&quot;shipmentRef&quot;, AttributeValue.builder().s(shipmentRef).build());</b>
+&nbsp;
+<b class="fc">&nbsp;       GetItemResponse response = dynamo.getItem(GetItemRequest.builder().tableName(table).key(keyMap).build());</b>
+<b class="fc">&nbsp;       if (response.hasItem()){</b>
+<b class="fc">&nbsp;           Map&lt;String, AttributeValue&gt; i = response.item();</b>
+&nbsp;
+<b class="fc">&nbsp;           ShipmentItem shipment = new ShipmentItem(i.get(&quot;shipmentRef&quot;).s(),</b>
+<b class="fc">&nbsp;                   i.get(&quot;manifestNo&quot;).s(), i.get(&quot;carrierId&quot;).s(), LocalDate.parse(i.get(&quot;dispatchDate&quot;).s()), Instant.parse(i.get(&quot;registeredAt&quot;).s()), ShipmentState.valueOf(i.get(&quot;state&quot;).s()),</b>
+<b class="fc">&nbsp;                   Integer.parseInt(i.get(&quot;parcelCount&quot;).n()), new BigDecimal(i.get(&quot;totalCharge&quot;).n()),</b>
+<b class="fc">&nbsp;                   i.get(&quot;manifestKey&quot;).s()</b>
+&nbsp;           );
+<b class="fc">&nbsp;           return Optional.of(shipment);</b>
+&nbsp;
+&nbsp;       }else{
+<b class="fc">&nbsp;           return Optional.empty();</b>
+&nbsp;       }
+&nbsp;    }
+&nbsp;
+&nbsp;    @Override
+&nbsp;    public boolean manifestExists(String manifestNo) {
+<b class="fc">&nbsp;        return dynamo.query(QueryRequest.builder()</b>
+<b class="fc">&nbsp;                .tableName(table).indexName(&quot;manifest-index&quot;).keyConditionExpression(&quot;manifestNo = :m&quot;).expressionAttributeValues(Map.of(&quot;:m&quot;, AttributeValue.builder().s(manifestNo).build())).build()).count() &gt; 0;</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @Override
+&nbsp;    public List&lt;ShipmentItem&gt; listByCarrier(String carrierId) {
+<b class="fc">&nbsp;        return dynamo.queryPaginator(QueryRequest.builder().tableName(table).indexName(&quot;carrier-dispatch-index&quot;).keyConditionExpression(&quot;carrierId = :c&quot;).expressionAttributeValues(Map.of(&quot;:c&quot;, AttributeValue.builder().s(carrierId).build()))</b>
+<b class="fc">&nbsp;                        .scanIndexForward(true).build()).items().stream().map(i -&gt; new ShipmentItem(</b>
+<b class="fc">&nbsp;                        i.get(&quot;shipmentRef&quot;).s(), i.get(&quot;manifestNo&quot;).s(), i.get(&quot;carrierId&quot;).s(),</b>
+<b class="fc">&nbsp;                        LocalDate.parse(i.get(&quot;dispatchDate&quot;).s()), Instant.parse(i.get(&quot;registeredAt&quot;).s()), ShipmentState.valueOf(i.get(&quot;state&quot;).s()), Integer.parseInt(i.get(&quot;parcelCount&quot;).n()),</b>
+<b class="fc">&nbsp;                        new BigDecimal(i.get(&quot;totalCharge&quot;).n()), i.get(&quot;manifestKey&quot;).s())).toList();</b>
+&nbsp;
+&nbsp;
+&nbsp;
+&nbsp;    }
+&nbsp;
+&nbsp;    @Override
+&nbsp;    public void remove(String shipmentRef) {
+<b class="fc">&nbsp;        dynamo.deleteItem(DeleteItemRequest.builder().tableName(table).key(Map.of(&quot;shipmentRef&quot;, AttributeValue.builder().s(shipmentRef).build())).build());</b>
+&nbsp;    }
+&nbsp;}
+</code>
+</pre>
+</div>
+
+<script type="text/javascript">
+(function() {
+    var msie = false, msie9 = false;
+    /*@cc_on
+      msie = true;
+      @if (@_jscript_version >= 9)
+        msie9 = true;
+      @end
+    @*/
+
+    if (!msie || msie && msie9) {
+      hljs.highlightAll()
+      hljs.initLineNumbersOnLoad();
+    }
+})();
+</script>
+
+<div class="footer">
+    
+    <div style="float:right;">generated on 2026-12-02 13:41</div>
+</div>
+</body>
+</html>

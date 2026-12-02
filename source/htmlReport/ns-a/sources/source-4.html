@@ -1,0 +1,230 @@
+
+
+
+<!DOCTYPE html>
+<html id="htmlId">
+<head>
+  <meta http-equiv="Content-Type" content="text/html;charset=UTF-8"> 
+  <title>Coverage Report > ShipmentRegistrationService</title>
+  <style type="text/css">
+    @import "../../css/coverage.css";
+    @import "../../css/idea.min.css";
+  </style>
+  <script type="text/javascript" src="../../js/highlight.min.js"></script>
+  <script type="text/javascript" src="../../js/highlightjs-line-numbers.min.js"></script>
+</head>
+
+<body>
+<div class="content">
+<div class="breadCrumbs">
+Current scope:     <a href="../../index.html">all classes</a>
+    <span class="separator">|</span>
+    <a href="../index.html">de.campusshop.dispatch.service</a>
+</div>
+
+<h1>Coverage Summary for Class: ShipmentRegistrationService (de.campusshop.dispatch.service)</h1>
+
+<table class="coverageStats">
+<tr>
+  <th class="name">Class</th>
+<th class="coverageStat 
+">
+  Class, %
+</th>
+<th class="coverageStat 
+">
+  Method, %
+</th>
+<th class="coverageStat 
+">
+  Branch, %
+</th>
+<th class="coverageStat 
+">
+  Line, %
+</th>
+</tr>
+<tr>
+  <td class="name">ShipmentRegistrationService</td>
+<td class="coverageStat">
+  <span class="percent">
+    100%
+  </span>
+  <span class="absValue">
+    (1/1)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    100%
+  </span>
+  <span class="absValue">
+    (3/3)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    100%
+  </span>
+  <span class="absValue">
+    (6/6)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    100%
+  </span>
+  <span class="absValue">
+    (39/39)
+  </span>
+</td>
+</tr>
+
+</table>
+
+<br/>
+<br/>
+
+
+<pre>
+<code class="sourceCode" id="sourceCode">&nbsp;package de.campusshop.dispatch.service;
+&nbsp;
+&nbsp;import de.campusshop.dispatch.client.TariffClient;
+&nbsp;import de.campusshop.dispatch.dto.DispatchManifest;
+&nbsp;import de.campusshop.dispatch.dto.ShipmentRecord;
+&nbsp;import de.campusshop.dispatch.exception.DuplicateManifestException;
+&nbsp;import de.campusshop.dispatch.mapper.ManifestMapper;
+&nbsp;import de.campusshop.dispatch.model.*;
+&nbsp;import de.campusshop.dispatch.repository.ManifestArchive;
+&nbsp;import de.campusshop.dispatch.repository.ShipmentRepository;
+&nbsp;import org.slf4j.Logger;
+&nbsp;import org.slf4j.LoggerFactory;
+&nbsp;import org.springframework.stereotype.Service;
+&nbsp;import de.campusshop.dispatch.model.RatedParcel;
+&nbsp;import java.math.BigDecimal;
+&nbsp;import java.time.Clock;
+&nbsp;import java.time.Instant;
+&nbsp;import java.time.LocalDate;
+&nbsp;import java.util.ArrayList;
+&nbsp;import java.util.List;
+&nbsp;import java.util.Optional;
+&nbsp;import java.util.UUID;
+&nbsp;
+&nbsp;/**
+&nbsp; * Registers a validated manifest. Dependencies are wired for you through constructor injection.
+&nbsp; *
+&nbsp; * &lt;p&gt;TODO (student): implement {@link #register} in the order of CW2 spec §4.0 — duplicate check,
+&nbsp; * archive in S3, price every parcel, index in DynamoDB, and remove the archived object again if the
+&nbsp; * DynamoDB write fails.
+&nbsp; */
+&nbsp;@Service
+&nbsp;public class ShipmentRegistrationService {
+&nbsp;
+<b class="fc">&nbsp;    private static final Logger log = LoggerFactory.getLogger(ShipmentRegistrationService.class);</b>
+&nbsp;
+&nbsp;    private final ShipmentRepository shipments;
+&nbsp;    private final ManifestArchive archive;
+&nbsp;    private final TariffClient tariffClient;
+&nbsp;    private final ChargeCalculator calculator;
+&nbsp;    private final ManifestMapper mapper;
+&nbsp;    private final Clock clock;
+&nbsp;
+&nbsp;    public ShipmentRegistrationService(ShipmentRepository shipments, ManifestArchive archive, TariffClient tariffClient,
+<b class="fc">&nbsp;                                       ChargeCalculator calculator, ManifestMapper mapper, Clock clock) {</b>
+<b class="fc">&nbsp;        this.shipments = shipments;</b>
+<b class="fc">&nbsp;        this.archive = archive;</b>
+<b class="fc">&nbsp;        this.tariffClient = tariffClient;</b>
+<b class="fc">&nbsp;        this.calculator = calculator;</b>
+<b class="fc">&nbsp;        this.mapper = mapper;</b>
+<b class="fc">&nbsp;        this.clock = clock;</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    /**
+&nbsp;     * @param manifest    the parsed and validated manifest
+&nbsp;     * @param rawManifest the request body exactly as received; this is what goes to S3
+&nbsp;     */
+&nbsp;
+&nbsp;    public ShipmentRecord register(DispatchManifest manifest, byte[] rawManifest) {
+<b class="fc">&nbsp;        long startNanos = System.nanoTime();</b>
+<b class="fc">&nbsp;        long tariffNanos = 0;</b>
+<b class="fc">&nbsp;        if (shipments.manifestExists(manifest.manifestNo())){</b>
+<b class="fc">&nbsp;            throw new DuplicateManifestException(manifest.manifestNo());</b>
+&nbsp;        }
+<b class="fc">&nbsp;        String shipmentRef = UUID.randomUUID().toString();</b>
+&nbsp;        //manifests/{carrierId}/{shipmentRef}.json
+<b class="fc">&nbsp;        String manifestKey = &quot;manifests/&quot; + manifest.carrier().carrierId() + &quot;/&quot; + shipmentRef+ &quot;.json&quot;;</b>
+<b class="fc">&nbsp;        archive.archive(manifestKey, rawManifest);</b>
+<b class="fc">&nbsp;        List&lt;RatedParcel&gt; ratedParcels = new ArrayList&lt;&gt;();</b>
+<b class="fc">&nbsp;        BigDecimal totalCharge = BigDecimal.ZERO;</b>
+&nbsp;
+<b class="fc">&nbsp;        for (int i = 0; i &lt; manifest.parcels().size(); i++) {</b>
+&nbsp;            // the parcel at position i
+<b class="fc">&nbsp;            int parcelNo = i+1;</b>
+&nbsp;            // its parcelNo is i + 1
+<b class="fc">&nbsp;            long tariffStart = System.nanoTime();</b>
+<b class="fc">&nbsp;            Optional&lt;Tariff&gt; tariff = tariffClient.findTariff(manifest.parcels().get(i).tariffCode());</b>
+<b class="fc">&nbsp;            tariffNanos += System.nanoTime() - tariffStart;</b>
+&nbsp;
+&nbsp;
+&nbsp;
+&nbsp;
+<b class="fc">&nbsp;            if (!(tariff.isEmpty())) {</b>
+<b class="fc">&nbsp;                Tariff tariffFound = tariff.get();</b>
+<b class="fc">&nbsp;                BigDecimal charge = calculator.charge(tariffFound, manifest.parcels().get(i).weightKg());</b>
+<b class="fc">&nbsp;                RatedParcel parcel = new RatedParcel(parcelNo, manifest.parcels().get(i).tariffCode(), manifest.parcels().get(i).weightKg(), tariffFound, charge);</b>
+<b class="fc">&nbsp;                ratedParcels.add(parcel);</b>
+<b class="fc">&nbsp;                totalCharge = totalCharge.add(charge);</b>
+&nbsp;
+&nbsp;            } else {
+<b class="fc">&nbsp;                log.warn(&quot;Parcel {} of shipment {} is UNRATED (tariff code {})&quot;, parcelNo, shipmentRef, manifest.parcels().get(i).tariffCode());</b>
+<b class="fc">&nbsp;                RatedParcel parcel = new RatedParcel(parcelNo, manifest.parcels().get(i).tariffCode(), manifest.parcels().get(i).weightKg(), null, null);</b>
+<b class="fc">&nbsp;                ratedParcels.add(parcel);</b>
+&nbsp;
+&nbsp;            }
+&nbsp;
+&nbsp;        }
+<b class="fc">&nbsp;        int size = ratedParcels.size();</b>
+<b class="fc">&nbsp;        ShipmentItem item = new ShipmentItem(shipmentRef, manifest.manifestNo(), manifest.carrier().carrierId(), manifest.dispatchDate(), Instant.now(clock), ShipmentState.REGISTERED, size, totalCharge, manifestKey);</b>
+&nbsp;        try {
+<b class="fc">&nbsp;            shipments.put(item);</b>
+&nbsp;        } catch (RuntimeException e) {
+<b class="fc">&nbsp;            archive.remove(manifestKey);</b>
+&nbsp;            throw e;
+&nbsp;        }
+&nbsp;
+<b class="fc">&nbsp;        log.info(&quot;Registered shipment {} for manifest {} ({} parcels, total {}) in {} ms, of which tariff lookups {} ms&quot;,</b>
+<b class="fc">&nbsp;                shipmentRef, manifest.manifestNo(), size, totalCharge,</b>
+<b class="fc">&nbsp;                (System.nanoTime() - startNanos) / 1_000_000, tariffNanos / 1_000_000);</b>
+<b class="fc">&nbsp;        return mapper.toRecord(item, ratedParcels);</b>
+&nbsp;
+&nbsp;
+&nbsp;
+&nbsp;    }
+&nbsp;}
+</code>
+</pre>
+</div>
+
+<script type="text/javascript">
+(function() {
+    var msie = false, msie9 = false;
+    /*@cc_on
+      msie = true;
+      @if (@_jscript_version >= 9)
+        msie9 = true;
+      @end
+    @*/
+
+    if (!msie || msie && msie9) {
+      hljs.highlightAll()
+      hljs.initLineNumbersOnLoad();
+    }
+})();
+</script>
+
+<div class="footer">
+    
+    <div style="float:right;">generated on 2026-12-02 13:41</div>
+</div>
+</body>
+</html>

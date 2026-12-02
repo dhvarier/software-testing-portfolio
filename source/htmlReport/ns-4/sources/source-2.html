@@ -1,0 +1,190 @@
+
+
+
+<!DOCTYPE html>
+<html id="htmlId">
+<head>
+  <meta http-equiv="Content-Type" content="text/html;charset=UTF-8"> 
+  <title>Coverage Report > ProblemReportAdvice</title>
+  <style type="text/css">
+    @import "../../css/coverage.css";
+    @import "../../css/idea.min.css";
+  </style>
+  <script type="text/javascript" src="../../js/highlight.min.js"></script>
+  <script type="text/javascript" src="../../js/highlightjs-line-numbers.min.js"></script>
+</head>
+
+<body>
+<div class="content">
+<div class="breadCrumbs">
+Current scope:     <a href="../../index.html">all classes</a>
+    <span class="separator">|</span>
+    <a href="../index.html">de.campusshop.dispatch.controller</a>
+</div>
+
+<h1>Coverage Summary for Class: ProblemReportAdvice (de.campusshop.dispatch.controller)</h1>
+
+<table class="coverageStats">
+<tr>
+  <th class="name">Class</th>
+<th class="coverageStat 
+">
+  Class, %
+</th>
+<th class="coverageStat 
+">
+  Method, %
+</th>
+<th class="coverageStat 
+">
+  Line, %
+</th>
+</tr>
+<tr>
+  <td class="name">ProblemReportAdvice</td>
+<td class="coverageStat">
+  <span class="percent">
+    100%
+  </span>
+  <span class="absValue">
+    (1/1)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    100%
+  </span>
+  <span class="absValue">
+    (10/10)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    100%
+  </span>
+  <span class="absValue">
+    (15/15)
+  </span>
+</td>
+</tr>
+
+</table>
+
+<br/>
+<br/>
+
+
+<pre>
+<code class="sourceCode" id="sourceCode">&nbsp;package de.campusshop.dispatch.controller;
+&nbsp;
+&nbsp;import com.fasterxml.jackson.core.JsonProcessingException;
+&nbsp;import com.fasterxml.jackson.databind.exc.MismatchedInputException;
+&nbsp;import de.campusshop.dispatch.dto.ProblemReport;
+&nbsp;import de.campusshop.dispatch.exception.DuplicateManifestException;
+&nbsp;import de.campusshop.dispatch.exception.ManifestValidationException;
+&nbsp;import de.campusshop.dispatch.exception.ShipmentNotFoundException;
+&nbsp;import jakarta.servlet.http.HttpServletRequest;
+&nbsp;import org.slf4j.Logger;
+&nbsp;import org.slf4j.LoggerFactory;
+&nbsp;import org.springframework.http.HttpStatus;
+&nbsp;import org.springframework.http.HttpStatusCode;
+&nbsp;import org.springframework.http.ResponseEntity;
+&nbsp;import org.springframework.web.ErrorResponse;
+&nbsp;import org.springframework.web.HttpMediaTypeNotSupportedException;
+&nbsp;import org.springframework.web.HttpRequestMethodNotSupportedException;
+&nbsp;import org.springframework.web.bind.annotation.ExceptionHandler;
+&nbsp;import org.springframework.web.bind.annotation.RestControllerAdvice;
+&nbsp;import org.springframework.web.servlet.resource.NoResourceFoundException;
+&nbsp;
+&nbsp;import java.time.Clock;
+&nbsp;import java.util.List;
+&nbsp;
+&nbsp;/**
+&nbsp; * Turns every failure into a {@link ProblemReport} with a stable {@code errorCode}.
+&nbsp; */
+&nbsp;@RestControllerAdvice
+&nbsp;public class ProblemReportAdvice {
+&nbsp;
+<b class="fc">&nbsp;    private static final Logger log = LoggerFactory.getLogger(ProblemReportAdvice.class);</b>
+&nbsp;
+&nbsp;    private final Clock clock;
+&nbsp;
+<b class="fc">&nbsp;    public ProblemReportAdvice(Clock clock) {</b>
+<b class="fc">&nbsp;        this.clock = clock;</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @ExceptionHandler(ManifestValidationException.class)
+&nbsp;    ResponseEntity&lt;ProblemReport&gt; invalid(ManifestValidationException ex, HttpServletRequest request) {
+<b class="fc">&nbsp;        return report(HttpStatus.BAD_REQUEST, &quot;VALIDATION_FAILED&quot;, ex.getMessage(), request, ex.violations());</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    /** Well-formed JSON with a value of the wrong type, e.g. a dispatchDate that is not a date. */
+&nbsp;    @ExceptionHandler(MismatchedInputException.class)
+&nbsp;    ResponseEntity&lt;ProblemReport&gt; mismatched(MismatchedInputException ex, HttpServletRequest request) {
+<b class="fc">&nbsp;        return report(HttpStatus.BAD_REQUEST, &quot;VALIDATION_FAILED&quot;, &quot;Manifest field has the wrong type&quot;, request,</b>
+<b class="fc">&nbsp;                List.of(ex.getPathReference()));</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    /** Not readable as JSON at all, e.g. a truncated body. */
+&nbsp;    @ExceptionHandler(JsonProcessingException.class)
+&nbsp;    ResponseEntity&lt;ProblemReport&gt; malformed(JsonProcessingException ex, HttpServletRequest request) {
+<b class="fc">&nbsp;        return report(HttpStatus.BAD_REQUEST, &quot;MALFORMED_MANIFEST&quot;, &quot;Manifest is not valid JSON&quot;, request, List.of());</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @ExceptionHandler(DuplicateManifestException.class)
+&nbsp;    ResponseEntity&lt;ProblemReport&gt; duplicate(DuplicateManifestException ex, HttpServletRequest request) {
+<b class="fc">&nbsp;        return report(HttpStatus.CONFLICT, &quot;DUPLICATE_MANIFEST&quot;, ex.getMessage(), request, List.of());</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @ExceptionHandler(ShipmentNotFoundException.class)
+&nbsp;    ResponseEntity&lt;ProblemReport&gt; notFound(ShipmentNotFoundException ex, HttpServletRequest request) {
+<b class="fc">&nbsp;        return report(HttpStatus.NOT_FOUND, &quot;SHIPMENT_NOT_FOUND&quot;, ex.getMessage(), request, List.of());</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    /** Requests Spring rejects before a controller runs (unknown path, wrong method or media type). */
+&nbsp;    @ExceptionHandler({NoResourceFoundException.class, HttpRequestMethodNotSupportedException.class,
+&nbsp;            HttpMediaTypeNotSupportedException.class})
+&nbsp;    ResponseEntity&lt;ProblemReport&gt; rejected(Exception ex, HttpServletRequest request) {
+<b class="fc">&nbsp;        HttpStatusCode status = ((ErrorResponse) ex).getStatusCode();</b>
+<b class="fc">&nbsp;        return report(status, &quot;REQUEST_REJECTED&quot;, ex.getMessage(), request, List.of());</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @ExceptionHandler(Exception.class)
+&nbsp;    ResponseEntity&lt;ProblemReport&gt; unexpected(Exception ex, HttpServletRequest request) {
+<b class="fc">&nbsp;        log.error(&quot;Unexpected failure on {} {}&quot;, request.getMethod(), request.getRequestURI(), ex);</b>
+<b class="fc">&nbsp;        return report(HttpStatus.INTERNAL_SERVER_ERROR, &quot;INTERNAL_ERROR&quot;, &quot;Unexpected server error&quot;, request, List.of());</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    private ResponseEntity&lt;ProblemReport&gt; report(HttpStatusCode status, String errorCode, String detail,
+&nbsp;                                                 HttpServletRequest request, List&lt;String&gt; violations) {
+<b class="fc">&nbsp;        return ResponseEntity.status(status)</b>
+<b class="fc">&nbsp;                .body(new ProblemReport(errorCode, detail, clock.instant(), request.getRequestURI(), violations));</b>
+&nbsp;    }
+&nbsp;}
+</code>
+</pre>
+</div>
+
+<script type="text/javascript">
+(function() {
+    var msie = false, msie9 = false;
+    /*@cc_on
+      msie = true;
+      @if (@_jscript_version >= 9)
+        msie9 = true;
+      @end
+    @*/
+
+    if (!msie || msie && msie9) {
+      hljs.highlightAll()
+      hljs.initLineNumbersOnLoad();
+    }
+})();
+</script>
+
+<div class="footer">
+    
+    <div style="float:right;">generated on 2026-12-02 13:41</div>
+</div>
+</body>
+</html>

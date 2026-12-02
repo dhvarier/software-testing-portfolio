@@ -1,0 +1,160 @@
+
+
+
+<!DOCTYPE html>
+<html id="htmlId">
+<head>
+  <meta http-equiv="Content-Type" content="text/html;charset=UTF-8"> 
+  <title>Coverage Report > SimulationTariffClient</title>
+  <style type="text/css">
+    @import "../../css/coverage.css";
+    @import "../../css/idea.min.css";
+  </style>
+  <script type="text/javascript" src="../../js/highlight.min.js"></script>
+  <script type="text/javascript" src="../../js/highlightjs-line-numbers.min.js"></script>
+</head>
+
+<body>
+<div class="content">
+<div class="breadCrumbs">
+Current scope:     <a href="../../index.html">all classes</a>
+    <span class="separator">|</span>
+    <a href="../index.html">de.campusshop.dispatch.client</a>
+</div>
+
+<h1>Coverage Summary for Class: SimulationTariffClient (de.campusshop.dispatch.client)</h1>
+
+<table class="coverageStats">
+<tr>
+  <th class="name">Class</th>
+<th class="coverageStat 
+">
+  Class, %
+</th>
+<th class="coverageStat 
+">
+  Method, %
+</th>
+<th class="coverageStat 
+">
+  Branch, %
+</th>
+<th class="coverageStat 
+">
+  Line, %
+</th>
+</tr>
+<tr>
+  <td class="name">SimulationTariffClient</td>
+<td class="coverageStat">
+  <span class="percent">
+    100%
+  </span>
+  <span class="absValue">
+    (1/1)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    100%
+  </span>
+  <span class="absValue">
+    (3/3)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    100%
+  </span>
+  <span class="absValue">
+    (6/6)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    100%
+  </span>
+  <span class="absValue">
+    (17/17)
+  </span>
+</td>
+</tr>
+
+</table>
+
+<br/>
+<br/>
+
+
+<pre>
+<code class="sourceCode" id="sourceCode">&nbsp;package de.campusshop.dispatch.client;
+&nbsp;
+&nbsp;import de.campusshop.dispatch.model.Tariff;
+&nbsp;import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+&nbsp;import org.springframework.stereotype.Component;
+&nbsp;
+&nbsp;import java.math.BigDecimal;
+&nbsp;import java.util.Optional;
+&nbsp;import java.util.regex.Matcher;
+&nbsp;import java.util.regex.Pattern;
+&nbsp;
+&nbsp;/**
+&nbsp; * In-process tariffs for offline development and tests ({@code tariff-service.mode=simulation}).
+&nbsp; * Produces the same values as the default catalog of the reference tariff service for
+&nbsp; * {@code TRF-1} … {@code TRF-500}; any other code is unknown.
+&nbsp; */
+&nbsp;@Component
+&nbsp;@ConditionalOnProperty(name = &quot;tariff-service.mode&quot;, havingValue = &quot;simulation&quot;)
+<b class="fc">&nbsp;public class SimulationTariffClient implements TariffClient {</b>
+&nbsp;
+<b class="fc">&nbsp;    private static final Pattern CODE = Pattern.compile(&quot;TRF-(\\d+)&quot;);</b>
+&nbsp;
+<b class="fc">&nbsp;    private static final String[] NAMES = {&quot;Economy&quot;, &quot;Standard&quot;, &quot;Express&quot;, &quot;Freight&quot;};</b>
+<b class="fc">&nbsp;    private static final String[] BASE_FEES = {&quot;3.00&quot;, &quot;4.50&quot;, &quot;6.00&quot;, &quot;12.00&quot;};</b>
+<b class="fc">&nbsp;    private static final String[] PRICES_PER_KG = {&quot;0.80&quot;, &quot;1.20&quot;, &quot;2.00&quot;, &quot;0.60&quot;};</b>
+<b class="fc">&nbsp;    private static final String[] SURCHARGES = {&quot;0.05&quot;, &quot;0.10&quot;, &quot;0.15&quot;, &quot;0.08&quot;};</b>
+&nbsp;
+&nbsp;    @Override
+&nbsp;    public Optional&lt;Tariff&gt; findTariff(String tariffCode) {
+<b class="fc">&nbsp;        Matcher matcher = CODE.matcher(tariffCode);</b>
+<b class="fc">&nbsp;        if (!matcher.matches()) {</b>
+<b class="fc">&nbsp;            return Optional.empty();</b>
+&nbsp;        }
+<b class="fc">&nbsp;        int n = Integer.parseInt(matcher.group(1));</b>
+<b class="fc">&nbsp;        if (n &lt; 1 || n &gt; 500) {</b>
+<b class="fc">&nbsp;            return Optional.empty();</b>
+&nbsp;        }
+<b class="fc">&nbsp;        int tier = n % NAMES.length;</b>
+<b class="fc">&nbsp;        int step = n / NAMES.length;</b>
+<b class="fc">&nbsp;        BigDecimal baseFee = new BigDecimal(BASE_FEES[tier]).add(new BigDecimal(&quot;0.10&quot;).multiply(BigDecimal.valueOf(step % 10)));</b>
+<b class="fc">&nbsp;        BigDecimal pricePerKg = new BigDecimal(PRICES_PER_KG[tier]).add(new BigDecimal(&quot;0.05&quot;).multiply(BigDecimal.valueOf(step % 5)));</b>
+<b class="fc">&nbsp;        return Optional.of(new Tariff(tariffCode, NAMES[tier], baseFee, pricePerKg, new BigDecimal(SURCHARGES[tier])));</b>
+&nbsp;    }
+&nbsp;}
+</code>
+</pre>
+</div>
+
+<script type="text/javascript">
+(function() {
+    var msie = false, msie9 = false;
+    /*@cc_on
+      msie = true;
+      @if (@_jscript_version >= 9)
+        msie9 = true;
+      @end
+    @*/
+
+    if (!msie || msie && msie9) {
+      hljs.highlightAll()
+      hljs.initLineNumbersOnLoad();
+    }
+})();
+</script>
+
+<div class="footer">
+    
+    <div style="float:right;">generated on 2026-12-02 13:41</div>
+</div>
+</body>
+</html>
