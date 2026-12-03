@@ -1,0 +1,165 @@
+
+
+
+<!DOCTYPE html>
+<html id="htmlId">
+<head>
+  <meta http-equiv="Content-Type" content="text/html;charset=UTF-8"> 
+  <title>Coverage Report > RestTariffClient</title>
+  <style type="text/css">
+    @import "../../css/coverage.css";
+    @import "../../css/idea.min.css";
+  </style>
+  <script type="text/javascript" src="../../js/highlight.min.js"></script>
+  <script type="text/javascript" src="../../js/highlightjs-line-numbers.min.js"></script>
+</head>
+
+<body>
+<div class="content">
+<div class="breadCrumbs">
+Current scope:     <a href="../../index.html">all classes</a>
+    <span class="separator">|</span>
+    <a href="../index.html">de.campusshop.dispatch.client</a>
+</div>
+
+<h1>Coverage Summary for Class: RestTariffClient (de.campusshop.dispatch.client)</h1>
+
+<table class="coverageStats">
+<tr>
+  <th class="name">Class</th>
+<th class="coverageStat 
+">
+  Class, %
+</th>
+<th class="coverageStat 
+">
+  Method, %
+</th>
+<th class="coverageStat 
+">
+  Line, %
+</th>
+</tr>
+<tr>
+  <td class="name">RestTariffClient</td>
+<td class="coverageStat">
+  <span class="percent">
+    100%
+  </span>
+  <span class="absValue">
+    (1/1)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    100%
+  </span>
+  <span class="absValue">
+    (3/3)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    100%
+  </span>
+  <span class="absValue">
+    (9/9)
+  </span>
+</td>
+</tr>
+
+</table>
+
+<br/>
+<br/>
+
+
+<pre>
+<code class="sourceCode" id="sourceCode">&nbsp;package de.campusshop.dispatch.client;
+&nbsp;
+&nbsp;import de.campusshop.dispatch.dto.TariffResponse;
+&nbsp;import de.campusshop.dispatch.mapper.ManifestMapper;
+&nbsp;import de.campusshop.dispatch.model.Tariff;
+&nbsp;import org.apache.catalina.mapper.Mapper;
+&nbsp;import org.slf4j.Logger;
+&nbsp;import org.slf4j.LoggerFactory;
+&nbsp;import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+&nbsp;import org.springframework.stereotype.Component;
+&nbsp;import org.springframework.web.client.RestClient;
+&nbsp;import org.springframework.web.client.RestClientException;
+&nbsp;
+&nbsp;import java.util.Optional;
+&nbsp;
+&nbsp;/**
+&nbsp; * Calls the external tariff service ({@code GET {url}/tariffs/{tariffCode}}).
+&nbsp; *
+&nbsp; * &lt;p&gt;Base URL and timeouts are already set on the injected {@link RestClient} in
+&nbsp; * {@link de.campusshop.dispatch.config.TariffClientConfig}.
+&nbsp; *
+&nbsp; * &lt;p&gt;TODO (student): implement {@link #findTariff(String)} — see CW2 spec §3.
+&nbsp; */
+&nbsp;@Component
+&nbsp;@ConditionalOnProperty(name = &quot;tariff-service.mode&quot;, havingValue = &quot;rest&quot;, matchIfMissing = true)
+&nbsp;public class RestTariffClient implements TariffClient {
+&nbsp;
+<b class="fc">&nbsp;    private static final Logger log = LoggerFactory.getLogger(RestTariffClient.class);</b>
+&nbsp;
+&nbsp;    private final RestClient restClient;
+&nbsp;    private final ManifestMapper mapper;
+&nbsp;
+<b class="fc">&nbsp;    public RestTariffClient(RestClient tariffRestClient, ManifestMapper mapper) {</b>
+<b class="fc">&nbsp;        this.restClient = tariffRestClient;</b>
+<b class="fc">&nbsp;        this.mapper = mapper;</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    /**
+&nbsp;     * Calls the tariff service and maps the JSON to the internal model. A {@code 404}, a timeout or
+&nbsp;     * any other failure must end as an empty result, never as an exception.
+&nbsp;     */
+&nbsp;    @Override
+&nbsp;    public Optional&lt;Tariff&gt; findTariff(String tariffCode) {
+&nbsp;        try {
+<b class="fc">&nbsp;            Optional&lt;TariffResponse&gt; responseFirst = Optional.ofNullable(restClient.get().uri(&quot;/tariffs/{tariffCode}&quot;, tariffCode).retrieve().body(TariffResponse.class));</b>
+<b class="fc">&nbsp;            Optional&lt;Tariff&gt; response = responseFirst.map(mapper::toTariff);</b>
+<b class="fc">&nbsp;            return response;</b>
+&nbsp;        }
+&nbsp;        catch (RuntimeException error){
+<b class="fc">&nbsp;            log.warn(&quot;failure for {}: {}&quot;, tariffCode, error.getMessage());</b>
+<b class="fc">&nbsp;            return Optional.empty();</b>
+&nbsp;
+&nbsp;        }
+&nbsp;
+&nbsp;
+&nbsp;
+&nbsp;
+&nbsp;
+&nbsp;
+&nbsp;    }
+&nbsp;}
+</code>
+</pre>
+</div>
+
+<script type="text/javascript">
+(function() {
+    var msie = false, msie9 = false;
+    /*@cc_on
+      msie = true;
+      @if (@_jscript_version >= 9)
+        msie9 = true;
+      @end
+    @*/
+
+    if (!msie || msie && msie9) {
+      hljs.highlightAll()
+      hljs.initLineNumbersOnLoad();
+    }
+})();
+</script>
+
+<div class="footer">
+    
+    <div style="float:right;">generated on 2026-12-02 13:42</div>
+</div>
+</body>
+</html>

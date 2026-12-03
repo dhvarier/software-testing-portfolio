@@ -1,0 +1,163 @@
+
+
+
+<!DOCTYPE html>
+<html id="htmlId">
+<head>
+  <meta http-equiv="Content-Type" content="text/html;charset=UTF-8"> 
+  <title>Coverage Report > ManifestReader</title>
+  <style type="text/css">
+    @import "../../css/coverage.css";
+    @import "../../css/idea.min.css";
+  </style>
+  <script type="text/javascript" src="../../js/highlight.min.js"></script>
+  <script type="text/javascript" src="../../js/highlightjs-line-numbers.min.js"></script>
+</head>
+
+<body>
+<div class="content">
+<div class="breadCrumbs">
+Current scope:     <a href="../../index.html">all classes</a>
+    <span class="separator">|</span>
+    <a href="../index.html">de.campusshop.dispatch.service</a>
+</div>
+
+<h1>Coverage Summary for Class: ManifestReader (de.campusshop.dispatch.service)</h1>
+
+<table class="coverageStats">
+<tr>
+  <th class="name">Class</th>
+<th class="coverageStat 
+">
+  Class, %
+</th>
+<th class="coverageStat 
+">
+  Method, %
+</th>
+<th class="coverageStat 
+">
+  Branch, %
+</th>
+<th class="coverageStat 
+">
+  Line, %
+</th>
+</tr>
+<tr>
+  <td class="name">ManifestReader</td>
+<td class="coverageStat">
+  <span class="percent">
+    100%
+  </span>
+  <span class="absValue">
+    (1/1)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    100%
+  </span>
+  <span class="absValue">
+    (3/3)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    100%
+  </span>
+  <span class="absValue">
+    (2/2)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    100%
+  </span>
+  <span class="absValue">
+    (12/12)
+  </span>
+</td>
+</tr>
+
+</table>
+
+<br/>
+<br/>
+
+
+<pre>
+<code class="sourceCode" id="sourceCode">&nbsp;package de.campusshop.dispatch.service;
+&nbsp;
+&nbsp;import com.fasterxml.jackson.databind.ObjectMapper;
+&nbsp;import de.campusshop.dispatch.dto.DispatchManifest;
+&nbsp;import de.campusshop.dispatch.exception.ManifestValidationException;
+&nbsp;import jakarta.validation.ConstraintViolation;
+&nbsp;import jakarta.validation.Validator;
+&nbsp;import org.springframework.stereotype.Component;
+&nbsp;
+&nbsp;import java.io.IOException;
+&nbsp;import java.util.List;
+&nbsp;
+&nbsp;/**
+&nbsp; * Parses and validates the raw request bytes. The controller keeps the bytes for the archive and
+&nbsp; * passes them here, so the archived manifest is never a re-serialised DTO.
+&nbsp; */
+&nbsp;@Component
+&nbsp;public class ManifestReader {
+&nbsp;
+&nbsp;    private final ObjectMapper objectMapper;
+&nbsp;    private final Validator validator;
+&nbsp;
+<b class="fc">&nbsp;    public ManifestReader(ObjectMapper objectMapper, Validator validator) {</b>
+<b class="fc">&nbsp;        this.objectMapper = objectMapper;</b>
+<b class="fc">&nbsp;        this.validator = validator;</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    /**
+&nbsp;     * @throws IOException                 when the bytes are not readable JSON for a manifest
+&nbsp;     * @throws ManifestValidationException when a field fails validation
+&nbsp;     */
+&nbsp;    public DispatchManifest read(byte[] body) throws IOException {
+<b class="fc">&nbsp;        DispatchManifest manifest = objectMapper.readValue(body, DispatchManifest.class);</b>
+<b class="fc">&nbsp;        List&lt;String&gt; violations = validator.validate(manifest).stream()</b>
+<b class="fc">&nbsp;                .map(ManifestReader::describe)</b>
+<b class="fc">&nbsp;                .sorted()</b>
+<b class="fc">&nbsp;                .toList();</b>
+<b class="fc">&nbsp;        if (!violations.isEmpty()) {</b>
+<b class="fc">&nbsp;            throw new ManifestValidationException(violations);</b>
+&nbsp;        }
+<b class="fc">&nbsp;        return manifest;</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    private static String describe(ConstraintViolation&lt;DispatchManifest&gt; violation) {
+<b class="fc">&nbsp;        return violation.getPropertyPath() + &quot;: &quot; + violation.getMessage();</b>
+&nbsp;    }
+&nbsp;}
+</code>
+</pre>
+</div>
+
+<script type="text/javascript">
+(function() {
+    var msie = false, msie9 = false;
+    /*@cc_on
+      msie = true;
+      @if (@_jscript_version >= 9)
+        msie9 = true;
+      @end
+    @*/
+
+    if (!msie || msie && msie9) {
+      hljs.highlightAll()
+      hljs.initLineNumbersOnLoad();
+    }
+})();
+</script>
+
+<div class="footer">
+    
+    <div style="float:right;">generated on 2026-12-02 13:42</div>
+</div>
+</body>
+</html>

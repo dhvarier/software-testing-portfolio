@@ -1,0 +1,187 @@
+CW2 manual verification run (24 Nov 2026): Appendix C request plan against ilp:cw2
+Environment: LocalStack + reference tariff service in marking mode (TARIFF_SERVICE_MODE=marking)
+
+
+Last login: Tue Nov 24 16:30:37 on ttys000
+dhruvvarier@Dhruvs-MacBook-Air ~ % cd ~/downloads/template-2
+docker rm -f ilp-marker-test
+docker compose down
+ilp-marker-test
+[+] down 4/4
+ ✔ Container template-2-tariff-service-1 Removed                            0.2s
+ ✔ Container template-2-aws-init-1       Removed                            0.0s
+ ✔ Container template-2-localstack-1     Removed                            3.3s
+ ✔ Network template-2_default            Removed                            0.1s
+dhruvvarier@Dhruvs-MacBook-Air template-2 % TARIFF_SERVICE_MODE=marking docker compose up -d localstack aws-init tariff-service
+docker compose wait aws-init
+NET=$(docker inspect -f '{{ range $k, $v := .NetworkSettings.Networks }}{{ $k }}{{ end }}' "$(docker compose ps -q localstack)")
+docker run -d --name ilp-marker-test --network "$NET" -e SERVER_PORT=8080 -e SPRING_PROFILES_ACTIVE=marker -e TARIFF_SERVICE_URL=http://tariff-service:8082 -e AWS_ENDPOINT=http://localstack:4566 -e AWS_REGION=eu-central-1 -e AWS_ACCESS_KEY_ID=test -e AWS_SECRET_ACCESS_KEY=test -e MANIFEST_ARCHIVE_BUCKET=campusshop-dispatch-manifests -e SHIPMENT_TABLE=campusshop-shipments -p 0:8080 ilp:cw2
+[+] up 4/4
+ ✔ Network template-2_default            Created                            0.0s
+ ✔ Container template-2-tariff-service-1 Started                            0.2s
+ ✔ Container template-2-localstack-1     Healthy                            7.4s
+ ✔ Container template-2-aws-init-1       Started                            7.5s
+container "257e2e48f979072866dd1543471a5b77f808bf2b9aa9ace0b26879defe09890d" exited with status code 0
+2e27afa2ea72fbc96ccd04c98beadd16255bee6e57daad6be8a081ac17494b3c
+dhruvvarier@Dhruvs-MacBook-Air template-2 % BASE="http://localhost:$(docker port ilp-marker-test 8080 | head -n 1 | cut -d: -f2)"
+CARRIER=9c8b7a65-4d3e-4f21-9a0b-1c2d3e4f5a6b
+export AWS_ACCESS_KEY_ID=test AWS_SECRET_ACCESS_KEY=test AWS_PAGER=""
+until curl -s "$BASE/actuator/health" | grep -q UP; do sleep 1; done; echo UP
+UP
+dhruvvarier@Dhruvs-MacBook-Air template-2 % REF=$(curl -s -X POST "$BASE/dispatch/manifests" -H "Content-Type: application/json" -d '{"manifestNo":"4b1d2c3e-5f60-4a71-8b92-a3b4c5d6e7f8","carrier":{"carrierId":"9c8b7a65-4d3e-4f21-9a0b-1c2d3e4f5a6b","name":"Campus Couriers","contactEmail":"ops@campus-couriers.example"},"dispatchDate":"2026-11-20","originWarehouse":"EDI-01","parcels":[{"tariffCode":"TRF-1","weightKg":2.5},{"tariffCode":"TRF-2","weightKg":0.8}],"carrierInternalNotes":"must be preserved in the archived manifest"}' | jq -r .shipmentRef)
+echo "shipmentRef=$REF"
+shipmentRef=a59b7c88-54b5-4b49-94cb-d2297c064734
+dhruvvarier@Dhruvs-MacBook-Air template-2 % aws --endpoint-url http://localhost:4566 --region eu-central-1 s3 cp "s3://campusshop-dispatch-manifests/manifests/$CARRIER/$REF.json" -
+aws --endpoint-url http://localhost:4566 --region eu-central-1 dynamodb get-item --table-name campusshop-shipments --key '{"shipmentRef":{"S":"'"$REF"'"}}'
+{"manifestNo":"4b1d2c3e-5f60-4a71-8b92-a3b4c5d6e7f8","carrier":{"carrierId":"9c8b7a65-4d3e-4f21-9a0b-1c2d3e4f5a6b","name":"Campus Couriers","contactEmail":"ops@campus-couriers.example"},"dispatchDate":"2026-11-20","originWarehouse":"EDI-01","parcels":[{"tariffCode":"TRF-1","weightKg":2.5},{"tariffCode":"TRF-2","weightKg":0.8}],"carrierInternalNotes":"must be preserved in the archived manifest"}{
+    "Item": {
+        "totalCharge": {
+            "N": "16.99"
+        },
+        "parcelCount": {
+            "N": "2"
+        },
+        "shipmentRef": {
+            "S": "a59b7c88-54b5-4b49-94cb-d2297c064734"
+        },
+        "dispatchDate": {
+            "S": "2026-11-20"
+        },
+        "manifestKey": {
+            "S": "manifests/9c8b7a65-4d3e-4f21-9a0b-1c2d3e4f5a6b/a59b7c88-54b5-4b49-94cb-d2297c064734.json"
+        },
+        "manifestNo": {
+            "S": "4b1d2c3e-5f60-4a71-8b92-a3b4c5d6e7f8"
+        },
+        "registeredAt": {
+            "S": "2026-11-24T16:45:15.683850801Z"
+        },
+        "state": {
+            "S": "REGISTERED"
+        },
+        "carrierId": {
+            "S": "9c8b7a65-4d3e-4f21-9a0b-1c2d3e4f5a6b"
+        }
+    }
+}
+dhruvvarier@Dhruvs-MacBook-Air template-2 % curl -i "$BASE/actuator/health"
+HTTP/1.1 200 
+Content-Type: application/vnd.spring-boot.actuator.v3+json
+Transfer-Encoding: chunked
+Date: Tue, 24 Nov 2026 16:46:21 GMT
+
+{"status":"UP"}%                                                                dhruvvarier@Dhruvs-MacBook-Air template-2 % curl -i "$BASE/shipments/$REF"
+HTTP/1.1 200 
+Content-Type: application/json
+Transfer-Encoding: chunked
+Date: Tue, 24 Nov 2026 16:46:30 GMT
+
+{"shipmentRef":"a59b7c88-54b5-4b49-94cb-d2297c064734","manifestNo":"4b1d2c3e-5f60-4a71-8b92-a3b4c5d6e7f8","carrierId":"9c8b7a65-4d3e-4f21-9a0b-1c2d3e4f5a6b","dispatchDate":"2026-11-20","registeredAt":"2026-11-24T16:45:15.683850801Z","state":"REGISTERED","parcelCount":2,"totalCharge":16.99,"manifestKey":"manifests/9c8b7a65-4d3e-4f21-9a0b-1c2d3e4f5a6b/a59b7c88-54b5-4b49-94cb-d2297c064734.json"}%    dhruvvarier@Dhruvs-MacBook-Air template-2 % curl -i "$BASE/shipments/$REF/manifest"
+HTTP/1.1 200 
+Content-Type: application/json
+Content-Length: 397
+Date: Tue, 24 Nov 2026 16:46:38 GMT
+
+{"manifestNo":"4b1d2c3e-5f60-4a71-8b92-a3b4c5d6e7f8","carrier":{"carrierId":"9c8b7a65-4d3e-4f21-9a0b-1c2d3e4f5a6b","name":"Campus Couriers","contactEmail":"ops@campus-couriers.example"},"dispatchDate":"2026-11-20","originWarehouse":"EDI-01","parcels":[{"tariffCode":"TRF-1","weightKg":2.5},{"tariffCode":"TRF-2","weightKg":0.8}],"carrierInternalNotes":"must be preserved in the archived manifest"}%  dhruvvarier@Dhruvs-MacBook-Air template-2 % curl -i "$BASE/carriers/$CARRIER/shipments"
+HTTP/1.1 200 
+Content-Type: application/json
+Transfer-Encoding: chunked
+Date: Tue, 24 Nov 2026 16:46:44 GMT
+
+[{"shipmentRef":"a59b7c88-54b5-4b49-94cb-d2297c064734","manifestNo":"4b1d2c3e-5f60-4a71-8b92-a3b4c5d6e7f8","carrierId":"9c8b7a65-4d3e-4f21-9a0b-1c2d3e4f5a6b","dispatchDate":"2026-11-20","registeredAt":"2026-11-24T16:45:15.683850801Z","state":"REGISTERED","parcelCount":2,"totalCharge":16.99,"manifestKey":"manifests/9c8b7a65-4d3e-4f21-9a0b-1c2d3e4f5a6b/a59b7c88-54b5-4b49-94cb-d2297c064734.json"}]%  dhruvvarier@Dhruvs-MacBook-Air template-2 % curl -i -X POST "$BASE/dispatch/manifests" -H "Content-Type: application/json" -d '{"manifestNo":"6d5c4b3a-2f1e-4d0c-9b8a-7f6e5d4c3b2a","carrier":{"carrierId":"9c8b7a65-4d3e-4f21-9a0b-1c2d3e4f5a6b","name":"Campus Couriers","contactEmail":"ops@campus-couriers.example"},"dispatchDate":"2026-11-20","parcels":[{"tariffCode":"TRF-1","weightKg":2.5},{"tariffCode":"TRF-350","weightKg":1.0}]}'
+HTTP/1.1 201 
+Content-Type: application/json
+Transfer-Encoding: chunked
+Date: Tue, 24 Nov 2026 16:46:51 GMT
+
+{"shipmentRef":"f460de70-2a04-4f90-8aa8-6d5ad556aecc","manifestNo":"6d5c4b3a-2f1e-4d0c-9b8a-7f6e5d4c3b2a","carrierId":"9c8b7a65-4d3e-4f21-9a0b-1c2d3e4f5a6b","dispatchDate":"2026-11-20","registeredAt":"2026-11-24T16:46:51.679342804Z","state":"REGISTERED","parcelCount":2,"totalCharge":8.25,"manifestKey":"manifests/9c8b7a65-4d3e-4f21-9a0b-1c2d3e4f5a6b/f460de70-2a04-4f90-8aa8-6d5ad556aecc.json","parcels":[{"parcelNo":1,"tariffCode":"TRF-1","serviceName":"Standard","weightKg":2.5,"baseFee":4.5,"pricePerKg":1.2,"fuelSurchargeRate":0.1,"charge":8.25,"rating":"RATED"},{"parcelNo":2,"tariffCode":"TRF-350","serviceName":null,"weightKg":1.0,"baseFee":null,"pricePerKg":null,"fuelSurchargeRate":null,"charge":null,"rating":"UNRATED"}]}%                                                                    dhruvvarier@Dhruvs-MacBook-Air template-2 % curl -i -X DELETE "$BASE/shipments/$REF"
+HTTP/1.1 204 
+Date: Tue, 24 Nov 2026 16:47:00 GMT
+
+dhruvvarier@Dhruvs-MacBook-Air template-2 % curl -i "$BASE/shipments/$REF"
+HTTP/1.1 404 
+Content-Type: application/json
+Transfer-Encoding: chunked
+Date: Tue, 24 Nov 2026 16:47:12 GMT
+
+{"errorCode":"SHIPMENT_NOT_FOUND","detail":"No shipment exists for shipmentRef a59b7c88-54b5-4b49-94cb-d2297c064734","occurredAt":"2026-11-24T16:47:12.969725842Z","path":"/shipments/a59b7c88-54b5-4b49-94cb-d2297c064734"}%                   dhruvvarier@Dhruvs-MacBook-Air template-2 % 
+
+==================================================================
+PART 2: N1-N9 (negative requests). Starts by repeating P9.
+==================================================================
+hruvvarier@Dhruvs-MacBook-Air template-2 % curl -i "$BASE/shipments/$REF"
+HTTP/1.1 404 
+Content-Type: application/json
+Transfer-Encoding: chunked
+Date: Tue, 24 Nov 2026 16:47:12 GMT
+
+{"errorCode":"SHIPMENT_NOT_FOUND","detail":"No shipment exists for shipmentRef a59b7c88-54b5-4b49-94cb-d2297c064734","occurredAt":"2026-11-24T16:47:12.969725842Z","path":"/shipments/a59b7c88-54b5-4b49-94cb-d2297c064734"}%                   dhruvvarier@Dhruvs-MacBook-Air template-2 % curl -i -X POST "$BASE/dispatch/manifests" -H "Content-Type: application/json" -d '{ "manifestNo": "x", "parcels": [ { "tariffCode": "TRF-1", "weightKg": 1, '
+HTTP/1.1 400 
+Content-Type: application/json
+Transfer-Encoding: chunked
+Date: Tue, 24 Nov 2026 16:47:36 GMT
+Connection: close
+
+{"errorCode":"MALFORMED_MANIFEST","detail":"Manifest is not valid JSON","occurredAt":"2026-11-24T16:47:36.494274547Z","path":"/dispatch/manifests"}%            dhruvvarier@Dhruvs-MacBook-Air template-2 % curl -i -X POST "$BASE/dispatch/manifests" -H "Content-Type: application/json" -d '{"manifestNo":"4b1d2c3e-5f60-4a71-8b92-a3b4c5d6e702","carrier":{"name":"Campus Couriers","contactEmail":"ops@campus-couriers.example"},"dispatchDate":"2026-11-20","parcels":[{"tariffCode":"TRF-1","weightKg":1}]}'
+HTTP/1.1 400 
+Content-Type: application/json
+Transfer-Encoding: chunked
+Date: Tue, 24 Nov 2026 16:47:44 GMT
+Connection: close
+
+{"errorCode":"VALIDATION_FAILED","detail":"Manifest validation failed","occurredAt":"2026-11-24T16:47:44.049412467Z","path":"/dispatch/manifests","violations":["carrier.carrierId: must not be blank"]}%                                       dhruvvarier@Dhruvs-MacBook-Air template-2 % curl -i -X POST "$BASE/dispatch/manifests" -H "Content-Type: application/json" -d '{"manifestNo":"4b1d2c3e-5f60-4a71-8b92-a3b4c5d6e703","carrier":{"carrierId":"9c8b7a65-4d3e-4f21-9a0b-1c2d3e4f5a6b","name":"Campus Couriers","contactEmail":"not-an-email"},"dispatchDate":"2026-11-20","parcels":[{"tariffCode":"TRF-1","weightKg":1}]}'
+HTTP/1.1 400 
+Content-Type: application/json
+Transfer-Encoding: chunked
+Date: Tue, 24 Nov 2026 16:47:48 GMT
+Connection: close
+
+{"errorCode":"VALIDATION_FAILED","detail":"Manifest validation failed","occurredAt":"2026-11-24T16:47:48.972429678Z","path":"/dispatch/manifests","violations":["carrier.contactEmail: must be a well-formed email address"]}%                  dhruvvarier@Dhruvs-MacBook-Air template-2 % curl -i -X POST "$BASE/dispatch/manifests" -H "Content-Type: application/json" -d '{"manifestNo":"4b1d2c3e-5f60-4a71-8b92-a3b4c5d6e704","carrier":{"carrierId":"9c8b7a65-4d3e-4f21-9a0b-1c2d3e4f5a6b","name":"Campus Couriers","contactEmail":"ops@campus-couriers.example"},"dispatchDate":"2026-11-20","parcels":[]}'
+HTTP/1.1 400 
+Content-Type: application/json
+Transfer-Encoding: chunked
+Date: Tue, 24 Nov 2026 16:47:54 GMT
+Connection: close
+
+{"errorCode":"VALIDATION_FAILED","detail":"Manifest validation failed","occurredAt":"2026-11-24T16:47:54.293769389Z","path":"/dispatch/manifests","violations":["parcels: must not be empty"]}%                                                 dhruvvarier@Dhruvs-MacBook-Air template-2 % curl -i -X POST "$BASE/dispatch/manifests" -H "Content-Type: application/json" -d '{"manifestNo":"4b1d2c3e-5f60-4a71-8b92-a3b4c5d6e705","carrier":{"carrierId":"9c8b7a65-4d3e-4f21-9a0b-1c2d3e4f5a6b","name":"Campus Couriers","contactEmail":"ops@campus-couriers.example"},"dispatchDate":"2026-11-20","parcels":[{"tariffCode":"TRF-1","weightKg":0}]}'
+HTTP/1.1 400 
+Content-Type: application/json
+Transfer-Encoding: chunked
+Date: Tue, 24 Nov 2026 16:48:01 GMT
+Connection: close
+
+{"errorCode":"VALIDATION_FAILED","detail":"Manifest validation failed","occurredAt":"2026-11-24T16:48:01.147744628Z","path":"/dispatch/manifests","violations":["parcels[0].weightKg: must be greater than 0"]}%                                dhruvvarier@Dhruvs-MacBook-Air template-2 % curl -i "$BASE/shipments/00000000-0000-4000-8000-000000000000"
+curl -i "$BASE/shipments/00000000-0000-4000-8000-000000000000/manifest"
+curl -i -X DELETE "$BASE/shipments/00000000-0000-4000-8000-000000000000"
+HTTP/1.1 404 
+Content-Type: application/json
+Transfer-Encoding: chunked
+Date: Tue, 24 Nov 2026 16:48:06 GMT
+
+{"errorCode":"SHIPMENT_NOT_FOUND","detail":"No shipment exists for shipmentRef 00000000-0000-4000-8000-000000000000","occurredAt":"2026-11-24T16:48:06.920797922Z","path":"/shipments/00000000-0000-4000-8000-000000000000"}HTTP/1.1 404 
+Content-Type: application/json
+Transfer-Encoding: chunked
+Date: Tue, 24 Nov 2026 16:48:06 GMT
+
+{"errorCode":"SHIPMENT_NOT_FOUND","detail":"No shipment exists for shipmentRef 00000000-0000-4000-8000-000000000000","occurredAt":"2026-11-24T16:48:06.983504714Z","path":"/shipments/00000000-0000-4000-8000-000000000000/manifest"}HTTP/1.1 404 
+Content-Type: application/json
+Transfer-Encoding: chunked
+Date: Tue, 24 Nov 2026 16:48:07 GMT
+
+{"errorCode":"SHIPMENT_NOT_FOUND","detail":"No shipment exists for shipmentRef 00000000-0000-4000-8000-000000000000","occurredAt":"2026-11-24T16:48:07.045011839Z","path":"/shipments/00000000-0000-4000-8000-000000000000"}%                   dhruvvarier@Dhruvs-MacBook-Air template-2 % curl -i -X POST "$BASE/dispatch/manifests" -H "Content-Type: application/json" -d '{"manifestNo":"6d5c4b3a-2f1e-4d0c-9b8a-7f6e5d4c3b2a","carrier":{"carrierId":"9c8b7a65-4d3e-4f21-9a0b-1c2d3e4f5a6b","name":"Campus Couriers","contactEmail":"ops@campus-couriers.example"},"dispatchDate":"2026-11-20","parcels":[{"tariffCode":"TRF-1","weightKg":2.5}]}'
+HTTP/1.1 409 
+Content-Type: application/json
+Transfer-Encoding: chunked
+Date: Tue, 24 Nov 2026 16:48:12 GMT
+
+{"errorCode":"DUPLICATE_MANIFEST","detail":"Manifest 6d5c4b3a-2f1e-4d0c-9b8a-7f6e5d4c3b2a has already been registered","occurredAt":"2026-11-24T16:48:12.806978508Z","path":"/dispatch/manifests"}%                                             dhruvvarier@Dhruvs-MacBook-Air template-2 % 
+
+
+dhruvvarier@Dhruvs-MacBook-Air template-2 % aws --endpoint-url http://localhost:4566 --region eu-central-1 s3 ls s3://campusshop-dispatch-manifests --recursive | wc -l
+aws --endpoint-url http://localhost:4566 --region eu-central-1 dynamodb scan --table-name campusshop-shipments --select COUNT
+       1
+{
+    "Count": 1,
+    "ScannedCount": 1,
+    "ConsumedCapacity": null
+}

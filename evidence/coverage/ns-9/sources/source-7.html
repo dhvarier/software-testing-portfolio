@@ -1,0 +1,96 @@
+
+
+
+<!DOCTYPE html>
+<html id="htmlId">
+<head>
+  <meta http-equiv="Content-Type" content="text/html;charset=UTF-8"> 
+  <title>Coverage Report > ManifestArchive</title>
+  <style type="text/css">
+    @import "../../css/coverage.css";
+    @import "../../css/idea.min.css";
+  </style>
+  <script type="text/javascript" src="../../js/highlight.min.js"></script>
+  <script type="text/javascript" src="../../js/highlightjs-line-numbers.min.js"></script>
+</head>
+
+<body>
+<div class="content">
+<div class="breadCrumbs">
+Current scope:     <a href="../../index.html">all classes</a>
+    <span class="separator">|</span>
+    <a href="../index.html">de.campusshop.dispatch.repository</a>
+</div>
+
+<h1>Coverage Summary for Class: ManifestArchive (de.campusshop.dispatch.repository)</h1>
+
+<table class="coverageStats">
+
+<tr>
+  <th class="name">Class</th>
+</tr>
+  <tr>
+    <td class="name">ManifestArchive$MockitoMock$ZppRDto6</td>
+  </tr>
+  <tr>
+    <td class="name">ManifestArchive$MockitoMock$ZppRDto6$auxiliary$CMMePoy1</td>
+  </tr>
+  <tr>
+    <td class="name">ManifestArchive$MockitoMock$ZppRDto6$auxiliary$JPvKWla1</td>
+  </tr>
+<tr>
+  <td class="name"><strong>Total</strong></td>
+</tr>
+</table>
+
+<br/>
+<br/>
+
+
+<pre>
+<code class="sourceCode" id="sourceCode">&nbsp;package de.campusshop.dispatch.repository;
+&nbsp;
+&nbsp;import java.util.Optional;
+&nbsp;
+&nbsp;/**
+&nbsp; * Archive of raw manifests, addressed by their S3 key. Implemented with S3 at runtime and in memory
+&nbsp; * for tests.
+&nbsp; */
+&nbsp;public interface ManifestArchive {
+&nbsp;
+&nbsp;    /** Stores the manifest bytes exactly as received (PutObject). */
+&nbsp;    void archive(String manifestKey, byte[] manifest);
+&nbsp;
+&nbsp;    /** The stored bytes, or empty when there is no object under the key (GetObject). */
+&nbsp;    Optional&lt;byte[]&gt; fetch(String manifestKey);
+&nbsp;
+&nbsp;    /** Removes the object; removing a missing key is not an error (DeleteObject). */
+&nbsp;    void remove(String manifestKey);
+&nbsp;}
+</code>
+</pre>
+</div>
+
+<script type="text/javascript">
+(function() {
+    var msie = false, msie9 = false;
+    /*@cc_on
+      msie = true;
+      @if (@_jscript_version >= 9)
+        msie9 = true;
+      @end
+    @*/
+
+    if (!msie || msie && msie9) {
+      hljs.highlightAll()
+      hljs.initLineNumbersOnLoad();
+    }
+})();
+</script>
+
+<div class="footer">
+    
+    <div style="float:right;">generated on 2026-12-02 13:42</div>
+</div>
+</body>
+</html>

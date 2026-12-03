@@ -1,0 +1,73 @@
+RestTariffClientTest | unknownFieldsInTheResponseAreIgnored | PASS | 0.006s
+RestTariffClientTest | serverErrorGivesEmptyResult | PASS | 0.002s
+RestTariffClientTest | unreadableJsonGivesEmptyResult | PASS | 0.001s
+RestTariffClientTest | notFoundGivesEmptyResult | PASS | 0.001s
+RestTariffClientTest | refusedConnectionGivesEmptyResult | PASS | 0.11s
+RestTariffClientTest | serviceUnavailableGivesEmptyResult | PASS | 0.001s
+RestTariffClientTest | knownCodeIsMappedToTariff | PASS | 0.002s
+SimulationTariffClientTest | codesOutsideTheCatalogAreUnknown | PASS | 0.0s
+SimulationTariffClientTest | matchesTheReferenceCatalog | PASS | 0.001s
+TariffClientTimeoutTest | tenSequentialLookupsAgainstHangingServiceEachWaitForTheTimeout | PASS | 3.241s
+TariffClientTimeoutTest | hangingServiceIsAbandonedAfterTheReadTimeout | PASS | 0.311s
+TariffClientTimeoutTest | answerWithinTheTimeoutIsUsed | PASS | 0.119s
+ErrorContractAndApiTest | impossibleDateIsAWrongTypeValidationFailure | PASS | 0.082s
+ErrorContractAndApiTest | negativeWeightFailsValidation | PASS | 0.057s
+ErrorContractAndApiTest | archivedManifestIsByteForByteIdenticalToTheRequest | PASS | 0.024s
+ErrorContractAndApiTest | blankTariffCodeFailsValidation | PASS | 0.004s
+ErrorContractAndApiTest | secondRegistrationOfTheSameManifestIsADuplicate | PASS | 0.006s
+ErrorContractAndApiTest | unknownTariffCodeLeavesParcelUnratedAndOutOfTheTotal | PASS | 0.005s
+ErrorContractAndApiTest | truncatedJsonIsMalformed | PASS | 0.003s
+ErrorContractAndApiTest | textWeightIsAWrongTypeValidationFailure | PASS | 0.004s
+ErrorContractAndApiTest | missingDispatchDateFailsValidation | PASS | 0.005s
+ErrorContractAndApiTest | carrierShipmentsAreListedOldestFirst | PASS | 0.009s
+ErrorContractAndApiTest | smallestPositiveWeightIsAccepted | PASS | 0.003s
+ErrorContractAndApiTest | wrongMediaTypeIsRejectedWithAProblemReport | PASS | 0.003s
+ErrorContractAndApiTest | emptyBodyIsMalformed | FAIL | 0.006s
+ErrorContractAndApiTest | emptyParcelListFailsValidation | PASS | 0.003s
+ErrorContractAndApiTest | unknownRefIsNotFoundOnEveryEndpoint | PASS | 0.005s
+ErrorContractAndApiTest | missingCarrierIdFailsValidation | PASS | 0.004s
+ErrorContractAndApiTest | unknownPathIsRejectedWithAProblemReport | PASS | 0.004s
+ErrorContractAndApiTest | invalidEmailFailsValidation | PASS | 0.003s
+ErrorContractAndApiTest | zeroWeightFailsValidation | PASS | 0.002s
+ShipmentApiIntegrationTest | invalidManifestsAreRejected | PASS | 0.006s
+ShipmentApiIntegrationTest | registerReadListAndDelete | PASS | 0.008s
+ShipmentApiIntegrationTest | duplicateManifestIsAConflict | PASS | 0.004s
+ShipmentApiIntegrationTest | healthIsUp | PASS | 0.009s
+ManifestMapperTest | ratedParcelKeepsTariffFieldsAndCharge | PASS | 0.002s
+ManifestMapperTest | toRecordKeepsParcelsInManifestOrder | PASS | 0.001s
+ManifestMapperTest | unratedParcelHasNullTariffFieldsButKeepsParcelNoAndWeight | PASS | 0.001s
+ManifestMapperTest | toSummaryCopiesEveryItemField | PASS | 0.001s
+ManifestMapperTest | toTariffCopiesEveryPricingField | PASS | 0.001s
+DynamoShipmentRepositoryTest | getReturnsEmptyWhenNoItemExists | PASS | 0.089s
+DynamoShipmentRepositoryTest | getUsesTheShipmentRefAsKey | PASS | 0.005s
+DynamoShipmentRepositoryTest | manifestExistsQueriesTheManifestIndex | PASS | 0.011s
+DynamoShipmentRepositoryTest | manifestExistsIsFalseWhenTheQueryFindsNothing | PASS | 0.001s
+DynamoShipmentRepositoryTest | removeDeletesByShipmentRef | PASS | 0.004s
+DynamoShipmentRepositoryTest | putWritesAllNineAttributesWithTheRightTypes | PASS | 0.014s
+DynamoShipmentRepositoryTest | itemWrittenByPutIsReadBackUnchangedByGet | PASS | 0.007s
+DynamoShipmentRepositoryTest | listByCarrierQueriesTheCarrierIndexInAscendingOrder | PASS | 0.008s
+S3ManifestArchiveTest | archiveStoresTheExactBytesAsJson | PASS | 0.702s
+S3ManifestArchiveTest | removeDeletesTheKey | PASS | 0.004s
+S3ManifestArchiveTest | fetchOfMissingKeyIsEmpty | PASS | 0.009s
+S3ManifestArchiveTest | fetchReturnsTheStoredBytes | PASS | 0.018s
+ChargeCalculatorTest | chargeMatchesFormulaRoundedHalfUp(String, String, String, String, String, String)[1] | PASS | 0.004s
+ChargeCalculatorTest | chargeMatchesFormulaRoundedHalfUp(String, String, String, String, String, String)[2] | PASS | 0.0s
+ChargeCalculatorTest | chargeMatchesFormulaRoundedHalfUp(String, String, String, String, String, String)[3] | PASS | 0.0s
+ChargeCalculatorTest | chargeMatchesFormulaRoundedHalfUp(String, String, String, String, String, String)[4] | PASS | 0.0s
+ChargeCalculatorTest | chargeMatchesFormulaRoundedHalfUp(String, String, String, String, String, String)[5] | PASS | 0.0s
+ChargeCalculatorTest | chargeMatchesFormulaRoundedHalfUp(String, String, String, String, String, String)[6] | PASS | 0.001s
+ChargeCalculatorTest | chargeMatchesFormulaRoundedHalfUp(String, String, String, String, String, String)[7] | PASS | 0.0s
+ChargeCalculatorTest | chargeMatchesFormulaRoundedHalfUp(String, String, String, String, String, String)[8] | PASS | 0.0s
+ChargeCalculatorTest | chargeAlwaysHasTwoDecimalPlaces | PASS | 0.0s
+DuplicateRaceExperimentTest | countHowOftenConcurrentDuplicatesAreBothAccepted | PASS | 3.051s
+ShipmentQueryServiceTest | findReturnsTheSummary | PASS | 0.045s
+ShipmentQueryServiceTest | manifestMissingFromTheArchiveThrowsNotFound | PASS | 0.002s
+ShipmentQueryServiceTest | findOfUnknownRefThrowsNotFound | PASS | 0.001s
+ShipmentQueryServiceTest | manifestReturnsTheArchivedBytes | PASS | 0.001s
+ShipmentQueryServiceTest | deleteOfUnknownRefRemovesNothing | PASS | 0.001s
+ShipmentQueryServiceTest | deleteRemovesBothTheItemAndTheArchivedManifest | PASS | 0.0s
+ShipmentQueryServiceTest | listByCarrierKeepsTheRepositoryOrder | PASS | 0.001s
+ShipmentRegistrationServiceTest | duplicateManifestIsRejectedBeforeAnythingIsWritten | PASS | 0.022s
+ShipmentRegistrationServiceTest | failedIndexWriteRemovesTheArchivedManifest | PASS | 0.002s
+ShipmentRegistrationServiceTest | unknownTariffLeavesTheParcelUnrated | PASS | 0.001s
+ShipmentRegistrationServiceTest | registersArchivesAndIndexesAShipment | PASS | 0.001s

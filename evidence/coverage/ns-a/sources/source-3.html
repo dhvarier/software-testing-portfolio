@@ -1,0 +1,178 @@
+
+
+
+<!DOCTYPE html>
+<html id="htmlId">
+<head>
+  <meta http-equiv="Content-Type" content="text/html;charset=UTF-8"> 
+  <title>Coverage Report > ShipmentQueryService</title>
+  <style type="text/css">
+    @import "../../css/coverage.css";
+    @import "../../css/idea.min.css";
+  </style>
+  <script type="text/javascript" src="../../js/highlight.min.js"></script>
+  <script type="text/javascript" src="../../js/highlightjs-line-numbers.min.js"></script>
+</head>
+
+<body>
+<div class="content">
+<div class="breadCrumbs">
+Current scope:     <a href="../../index.html">all classes</a>
+    <span class="separator">|</span>
+    <a href="../index.html">de.campusshop.dispatch.service</a>
+</div>
+
+<h1>Coverage Summary for Class: ShipmentQueryService (de.campusshop.dispatch.service)</h1>
+
+<table class="coverageStats">
+<tr>
+  <th class="name">Class</th>
+<th class="coverageStat 
+">
+  Class, %
+</th>
+<th class="coverageStat 
+">
+  Method, %
+</th>
+<th class="coverageStat 
+">
+  Line, %
+</th>
+</tr>
+<tr>
+  <td class="name">ShipmentQueryService</td>
+<td class="coverageStat">
+  <span class="percent">
+    100%
+  </span>
+  <span class="absValue">
+    (1/1)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    100%
+  </span>
+  <span class="absValue">
+    (6/6)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    100%
+  </span>
+  <span class="absValue">
+    (14/14)
+  </span>
+</td>
+</tr>
+
+</table>
+
+<br/>
+<br/>
+
+
+<pre>
+<code class="sourceCode" id="sourceCode">&nbsp;package de.campusshop.dispatch.service;
+&nbsp;
+&nbsp;import de.campusshop.dispatch.dto.ShipmentSummary;
+&nbsp;import de.campusshop.dispatch.exception.ShipmentNotFoundException;
+&nbsp;import de.campusshop.dispatch.mapper.ManifestMapper;
+&nbsp;import de.campusshop.dispatch.model.ShipmentItem;
+&nbsp;import de.campusshop.dispatch.model.ShipmentState;
+&nbsp;import de.campusshop.dispatch.repository.ManifestArchive;
+&nbsp;import de.campusshop.dispatch.repository.ShipmentRepository;
+&nbsp;import org.slf4j.Logger;
+&nbsp;import org.slf4j.LoggerFactory;
+&nbsp;import org.springframework.stereotype.Service;
+&nbsp;
+&nbsp;import java.math.BigDecimal;
+&nbsp;import java.time.Instant;
+&nbsp;import java.time.LocalDate;
+&nbsp;import java.util.List;
+&nbsp;import java.util.Optional;
+&nbsp;
+&nbsp;/**
+&nbsp; * Read and delete operations on registered shipments. Unknown shipments end in
+&nbsp; * {@code ShipmentNotFoundException} (404).
+&nbsp; *
+&nbsp; * &lt;p&gt;TODO (student): implement the four methods and document your deletion policy here — see
+&nbsp; * DELETE /shipments/{shipmentRef} removes both the shipment item from DynamoDB and its archived raw manifest from S3, and responds with 204 No Content.
+&nbsp; * The archived manifest is not kept after deletion. An unknown shipmentRef returns 404.
+&nbsp; * CW2 spec §2.1.
+&nbsp; */
+&nbsp;@Service
+&nbsp;public class ShipmentQueryService {
+&nbsp;
+<b class="fc">&nbsp;    private static final Logger log = LoggerFactory.getLogger(ShipmentQueryService.class);</b>
+&nbsp;
+&nbsp;    private final ShipmentRepository shipments;
+&nbsp;    private final ManifestArchive archive;
+&nbsp;    private final ManifestMapper mapper;
+&nbsp;
+<b class="fc">&nbsp;    public ShipmentQueryService(ShipmentRepository shipments, ManifestArchive archive, ManifestMapper mapper) {</b>
+<b class="fc">&nbsp;        this.shipments = shipments;</b>
+<b class="fc">&nbsp;        this.archive = archive;</b>
+<b class="fc">&nbsp;        this.mapper = mapper;</b>
+&nbsp;
+&nbsp;    }
+&nbsp;
+&nbsp;
+&nbsp;
+&nbsp;    public ShipmentSummary find(String shipmentRef) {
+&nbsp;
+<b class="fc">&nbsp;        ShipmentItem item = shipments.get(shipmentRef).orElseThrow(() -&gt; new ShipmentNotFoundException(shipmentRef));</b>
+<b class="fc">&nbsp;        return mapper.toSummary(item);</b>
+&nbsp;
+&nbsp;    }
+&nbsp;
+&nbsp;    /** Oldest dispatchDate first. */
+&nbsp;    public List&lt;ShipmentSummary&gt; listByCarrier(String carrierId) {
+<b class="fc">&nbsp;        return shipments.listByCarrier(carrierId).stream().map(mapper::toSummary).toList();</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    /** The archived manifest bytes. */
+&nbsp;    public byte[] manifest(String shipmentRef) {
+<b class="fc">&nbsp;        ShipmentItem item = shipments.get(shipmentRef).orElseThrow(() -&gt; new ShipmentNotFoundException(shipmentRef));</b>
+<b class="fc">&nbsp;        return archive.fetch(item.manifestKey()).orElseThrow(() -&gt; new ShipmentNotFoundException(shipmentRef));</b>
+&nbsp;
+&nbsp;
+&nbsp;
+&nbsp;    }
+&nbsp;
+&nbsp;    public void delete(String shipmentRef) {
+<b class="fc">&nbsp;        ShipmentItem item = shipments.get(shipmentRef).orElseThrow(() -&gt; new ShipmentNotFoundException(shipmentRef));</b>
+<b class="fc">&nbsp;        shipments.remove(shipmentRef);</b>
+<b class="fc">&nbsp;        archive.remove(item.manifestKey());</b>
+<b class="fc">&nbsp;        log.info(&quot;Deleted shipment {} (manifest {}) and its archived manifest&quot;, shipmentRef, item.manifestNo());</b>
+&nbsp;    }
+&nbsp;}
+</code>
+</pre>
+</div>
+
+<script type="text/javascript">
+(function() {
+    var msie = false, msie9 = false;
+    /*@cc_on
+      msie = true;
+      @if (@_jscript_version >= 9)
+        msie9 = true;
+      @end
+    @*/
+
+    if (!msie || msie && msie9) {
+      hljs.highlightAll()
+      hljs.initLineNumbersOnLoad();
+    }
+})();
+</script>
+
+<div class="footer">
+    
+    <div style="float:right;">generated on 2026-12-02 13:42</div>
+</div>
+</body>
+</html>

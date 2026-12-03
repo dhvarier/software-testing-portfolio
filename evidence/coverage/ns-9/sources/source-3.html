@@ -1,0 +1,154 @@
+
+
+
+<!DOCTYPE html>
+<html id="htmlId">
+<head>
+  <meta http-equiv="Content-Type" content="text/html;charset=UTF-8"> 
+  <title>Coverage Report > InMemoryShipmentRepository</title>
+  <style type="text/css">
+    @import "../../css/coverage.css";
+    @import "../../css/idea.min.css";
+  </style>
+  <script type="text/javascript" src="../../js/highlight.min.js"></script>
+  <script type="text/javascript" src="../../js/highlightjs-line-numbers.min.js"></script>
+</head>
+
+<body>
+<div class="content">
+<div class="breadCrumbs">
+Current scope:     <a href="../../index.html">all classes</a>
+    <span class="separator">|</span>
+    <a href="../index.html">de.campusshop.dispatch.repository</a>
+</div>
+
+<h1>Coverage Summary for Class: InMemoryShipmentRepository (de.campusshop.dispatch.repository)</h1>
+
+<table class="coverageStats">
+<tr>
+  <th class="name">Class</th>
+<th class="coverageStat 
+">
+  Class, %
+</th>
+<th class="coverageStat 
+">
+  Method, %
+</th>
+<th class="coverageStat 
+">
+  Line, %
+</th>
+</tr>
+<tr>
+  <td class="name">InMemoryShipmentRepository</td>
+<td class="coverageStat">
+  <span class="percent">
+    100%
+  </span>
+  <span class="absValue">
+    (1/1)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    100%
+  </span>
+  <span class="absValue">
+    (6/6)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    100%
+  </span>
+  <span class="absValue">
+    (10/10)
+  </span>
+</td>
+</tr>
+
+</table>
+
+<br/>
+<br/>
+
+
+<pre>
+<code class="sourceCode" id="sourceCode">&nbsp;package de.campusshop.dispatch.repository;
+&nbsp;
+&nbsp;import de.campusshop.dispatch.model.ShipmentItem;
+&nbsp;import org.springframework.context.annotation.Profile;
+&nbsp;import org.springframework.stereotype.Repository;
+&nbsp;
+&nbsp;import java.util.Comparator;
+&nbsp;import java.util.List;
+&nbsp;import java.util.Map;
+&nbsp;import java.util.Optional;
+&nbsp;import java.util.concurrent.ConcurrentHashMap;
+&nbsp;
+&nbsp;/**
+&nbsp; * In-memory {@link ShipmentRepository} for tests and IDE runs ({@code inmemory} profile). Returns
+&nbsp; * carrier listings in the same order as the DynamoDB index.
+&nbsp; */
+&nbsp;@Repository
+&nbsp;@Profile(&quot;inmemory&quot;)
+<b class="fc">&nbsp;public class InMemoryShipmentRepository implements ShipmentRepository {</b>
+&nbsp;
+<b class="fc">&nbsp;    private final Map&lt;String, ShipmentItem&gt; items = new ConcurrentHashMap&lt;&gt;();</b>
+&nbsp;
+&nbsp;    @Override
+&nbsp;    public void put(ShipmentItem item) {
+<b class="fc">&nbsp;        items.put(item.shipmentRef(), item);</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @Override
+&nbsp;    public Optional&lt;ShipmentItem&gt; get(String shipmentRef) {
+<b class="fc">&nbsp;        return Optional.ofNullable(items.get(shipmentRef));</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @Override
+&nbsp;    public boolean manifestExists(String manifestNo) {
+<b class="fc">&nbsp;        return items.values().stream().anyMatch(i -&gt; i.manifestNo().equals(manifestNo));</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @Override
+&nbsp;    public List&lt;ShipmentItem&gt; listByCarrier(String carrierId) {
+<b class="fc">&nbsp;        return items.values().stream()</b>
+<b class="fc">&nbsp;                .filter(i -&gt; i.carrierId().equals(carrierId))</b>
+<b class="fc">&nbsp;                .sorted(Comparator.comparing(ShipmentItem::dispatchDate))</b>
+<b class="fc">&nbsp;                .toList();</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @Override
+&nbsp;    public void remove(String shipmentRef) {
+<b class="fc">&nbsp;        items.remove(shipmentRef);</b>
+&nbsp;    }
+&nbsp;}
+</code>
+</pre>
+</div>
+
+<script type="text/javascript">
+(function() {
+    var msie = false, msie9 = false;
+    /*@cc_on
+      msie = true;
+      @if (@_jscript_version >= 9)
+        msie9 = true;
+      @end
+    @*/
+
+    if (!msie || msie && msie9) {
+      hljs.highlightAll()
+      hljs.initLineNumbersOnLoad();
+    }
+})();
+</script>
+
+<div class="footer">
+    
+    <div style="float:right;">generated on 2026-12-02 13:42</div>
+</div>
+</body>
+</html>
